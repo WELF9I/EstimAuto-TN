@@ -1,0 +1,75 @@
+
+==============================================================================
+1. Fit on train only, transform train and validation
+==============================================================================
+  X train   : (4647, 28) -> (4647, 184)
+  X valid.  : (1549, 28) -> (1549, 184)
+    num                     5 columns
+    cat                    39 columns
+    rare_marque            41 columns
+    rare_marque_modele     67 columns
+    rare_gouvernorat       23 columns
+    opt                     9 columns
+  missing values left: train 0, validation 0
+
+==============================================================================
+2. Proof that the parameters come from train only
+==============================================================================
+  variable                median learned  train median  valid. median
+  age_annees                       10.00         10.00          10.00
+  kilometrage_km              152,000.00    152,000.00     160,000.00
+  km_par_an                    16,500.00     16,500.00      16,667.00
+  cylindree_l                       1.50          1.50           1.50
+  puissance_fiscale_cv              6.00          6.00           6.00
+  -> imputer medians == train medians, scaler x̄ and σ (÷n) == train mean and std  ✓
+
+==============================================================================
+3. Centring check [Ch02.1]: train exactly centred, validation not
+==============================================================================
+  variable                train mean  train std  valid. mean  valid. std
+  age_annees                 -0.0000     1.0000       0.0413      1.0143
+  kilometrage_km              0.0000     1.0000       0.0784      1.0255
+  km_par_an                  -0.0000     1.0000       0.0208      0.8882
+  cylindree_l                 0.0000     1.0000       0.0418      1.0248
+  puissance_fiscale_cv        0.0000     1.0000       0.0556      1.0798
+  -> train mean 0 / std 1 exactly; validation close but not exactly 0 / 1: no leakage  ✓
+
+==============================================================================
+4. Categories and rare-value grouping (learned on train)
+==============================================================================
+  marque          threshold  5:  40 values keep their column,  11 grouped as 'infrequent' -> train rows in a kept value 99%, validation 100%
+                  grouped brands: Acura, Baic, Bentley, Cadillac, Chrysler, Dodge, Lancia, Lexus, Rover, Smart, Wallyscar
+  marque_modele   threshold 20:  66 values keep their column, 396 grouped as 'infrequent' -> train rows in a kept value 61%, validation 60%
+                  validation listings whose brand+model never appears in train: 40 (2.6%) -> encoded as 'infrequent', their brand column still says which brand it is
+  gouvernorat     threshold 20:  22 values keep their column,   3 grouped as 'infrequent' -> train rows in a kept value 99%, validation 99%
+                  grouped governorates: Kébili, Siliana, Tozeur
+  carburant       7 columns: Diesel, Electrique, Essence, Hybride, Hybride Diesel, Hybride essence, inconnu
+  boite_vitesses  3 columns: Automatique, Manuelle, inconnu
+  carrosserie     7 columns: 4 x 4, Autres, Berline, Cabriolet, Compacte, Monospace, inconnu
+  etat            3 columns: Avec kilométrage, Nouveau, inconnu
+  couleur         19 columns: Argent, Autre, Beige, Blanc, Bleu, Camel, Corail, Doré, Gris, Jaune, Marron, Multicolore, Noir, Orange, Rose, Rouge, Vert, Violet, inconnu
+
+==============================================================================
+5. Robustness: a new listing with unseen values and missing fields (the app case)
+==============================================================================
+  unseen brand + model, 7 missing fields -> 184 columns, NaN: 0  ✓
+
+==============================================================================
+6. Ablation variants and Zayani 2024
+==============================================================================
+  full                    184 columns
+  without options (H3)    175 columns
+  without colour          165 columns
+  Zayani 2024 (4126 rows, no option flags): transformed by the 'without options' variant fitted on train -> (4126, 175), NaN: 0  ✓
+
+==============================================================================
+7. Save / reload with joblib (what the app will do)
+==============================================================================
+  reloaded pipeline gives the identical validation matrix: True  ✓
+
+==============================================================================
+8. Plausibility rule from the EDA: flagged on train only
+==============================================================================
+  train listings flagged (price > 4x or < 1/4 of its brand x age-band median): 107 of 4647  (45 too high, 62 too low)
+  train without them: 4540 listings. Validation (1549) and test are NOT filtered.
+  ids written to data/clean/split/train_prix_implausibles.csv; whether to drop them is decided on the validation MAE (Step 05)

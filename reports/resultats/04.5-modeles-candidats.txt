@@ -1,0 +1,50 @@
+
+====================================================================================================
+04.5 Candidate models, default settings: fitted on train, scored on VALIDATION (TND)
+====================================================================================================
+  B0                                         MAE   25,710  MedAE   15,500  RMSE   46,349  R² -0.070  MAPE  63.0%
+  B1                                         MAE   16,384  MedAE    8,200  RMSE   33,798  R²  0.431  MAPE  38.7%
+  Régression linéaire                        MAE   12,468  MedAE    4,970  RMSE   28,262  R²  0.602  MAPE  27.9%   (train MAE  11,651, fit   1.0 s)
+  Ridge (α=1)                                MAE   12,434  MedAE    4,983  RMSE   28,216  R²  0.604  MAPE  27.8%   (train MAE  11,638, fit   0.3 s)
+  Lasso (α=0.001)                            MAE   12,626  MedAE    5,347  RMSE   28,899  R²  0.584  MAPE  28.6%   (train MAE  12,284, fit   0.1 s)
+  KNN (k=5)                                  MAE   14,886  MedAE    6,759  RMSE   32,935  R²  0.460  MAPE  31.5%   (train MAE  11,855, fit   0.1 s)
+  Arbre de décision                          MAE   16,808  MedAE    7,000  RMSE   41,189  R²  0.155  MAPE  37.0%   (train MAE      39, fit   0.1 s)
+  SVR (RBF)                                  MAE   11,261  MedAE    4,556  RMSE   29,994  R²  0.552  MAPE  25.9%   (train MAE   7,538, fit   2.6 s)
+  Random Forest                              MAE   12,199  MedAE    5,217  RMSE   28,671  R²  0.591  MAPE  29.0%   (train MAE   5,014, fit   2.9 s)
+  Gradient Boosting (sklearn)                MAE   13,126  MedAE    5,901  RMSE   31,421  R²  0.508  MAPE  34.0%   (train MAE  11,539, fit   1.6 s)
+  XGBoost                                    MAE   12,276  MedAE    4,962  RMSE   28,332  R²  0.600  MAPE  29.2%   (train MAE   6,091, fit  15.3 s)
+  LightGBM                                   MAE   11,903  MedAE    4,969  RMSE   28,814  R²  0.587  MAPE  28.6%   (train MAE   8,979, fit  33.4 s)
+
+====================================================================================================
+Ranking by validation MAE (target from Step 01: MAE >= 30% below B1 and R² >= 0.80)
+====================================================================================================
+  model                          source                MAE   vs B1    MedAE     RMSE     R²   MAPE  train MAE
+  SVR (RBF)                      cours              11,261    -31%    4,556   29,994  0.552  25.9%      7,538
+  LightGBM                       [2] best           11,903    -27%    4,969   28,814  0.587  28.6%      8,979
+  Random Forest                  [2][3]             12,199    -26%    5,217   28,671  0.591  29.0%      5,014
+  XGBoost                        [3] best           12,276    -25%    4,962   28,332  0.600  29.2%      6,091
+  Ridge (α=1)                    [2] + cours L02    12,434    -24%    4,983   28,216  0.604  27.8%     11,638
+  Régression linéaire            [2][3] + cours     12,468    -24%    4,970   28,262  0.602  27.9%     11,651
+  Lasso (α=0.001)                [2][3]             12,626    -23%    5,347   28,899  0.584  28.6%     12,284
+  Gradient Boosting (sklearn)    [1]                13,126    -20%    5,901   31,421  0.508  34.0%     11,539
+  KNN (k=5)                      cours              14,886     -9%    6,759   32,935  0.460  31.5%     11,855
+  B1                             Step 01            16,384     +0%    8,200   33,798  0.431  38.7%     15,407
+  Arbre de décision              [3] + cours        16,808     +3%    7,000   41,189  0.155  37.0%         39
+  B0                             Step 01            25,710    +57%   15,500   46,349 -0.070  63.0%     25,178
+
+====================================================================================================
+Details
+====================================================================================================
+  Lasso keeps 76 of 184 columns (the others get a coefficient of exactly 0: embedded feature selection [Ch02.1])
+  Lasso with the library default α = 1.0: 0 non-zero coefficients, 1 distinct prediction(s) (40,476 TND) -> unusable, hence α = 0.001 (validation MAE 25,730)
+  Régression linéaire: largest validation error on a BMW M (39 CV): real 550,000 TND, predicted 276,582 TND
+  Ridge (α=1): largest validation error on a BMW M (39 CV): real 550,000 TND, predicted 282,321 TND
+  Random Forest: same Golf at 60 CV -> predicted 76,523 TND (real 66,000)
+  LightGBM: same Golf at 60 CV -> predicted 92,551 TND (real 66,000)
+
+  R² in log(price) (what the models minimise) vs R² in TND (what the buyer sees):
+    Régression linéaire    R² log 0.688   R² TND 0.602
+    Random Forest          R² log 0.688   R² TND 0.591
+    XGBoost                R² log 0.681   R² TND 0.600
+    LightGBM               R² log 0.703   R² TND 0.587
+  6 validation listings above 300,000 TND carry 21% of LightGBM's squared error (RMSE / R²) but only 6% of its absolute error (MAE)

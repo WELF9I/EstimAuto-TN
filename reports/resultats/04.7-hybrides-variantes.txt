@@ -1,0 +1,42 @@
+
+====================================================================================================
+A. K-Means segmentation on the car features, WITHOUT the price (unsupervised), fitted on train
+====================================================================================================
+  k = 2: silhouette 0.112   inertia 47,769
+  k = 3: silhouette 0.095   inertia 44,467
+  k = 4: silhouette 0.090   inertia 42,506
+  k = 5: silhouette 0.099   inertia 40,893
+  k = 6: silhouette 0.077   inertia 39,258
+  k = 7: silhouette 0.072   inertia 38,224
+  k = 8: silhouette 0.072   inertia 37,354
+  -> best silhouette at k = 2
+
+  The 2 segments described AFTER the fact (the price is looked at only now, to name them):
+    segment 0: n=1780  median price   27,000  median age   17  automatic  23%  diesel  42%  top brands: Volkswagen, Peugeot, Renault
+    segment 1: n=2867  median price   48,000  median age    6  automatic  41%  diesel  12%  top brands: Kia, Volkswagen, Peugeot
+
+  Segment added as an extra feature (one-hot), kept only if the validation MAE improves:
+    Ridge (α=1)    without segment MAE   12,434   with segment MAE   12,432   (-0.0%)  -> not kept (no clear gain)
+    LightGBM       without segment MAE   11,903   with segment MAE   11,866   (-0.3%)  -> not kept (no clear gain)
+
+====================================================================================================
+B. Classification variant: price band low / medium / high (terciles of the TRAIN prices)
+====================================================================================================
+  thresholds learned on train: low < 32,000 TND <= medium < 52,567 TND <= high
+  validation class sizes: {'low': 514, 'medium': 518, 'high': 517}
+  classifier                      accuracy  precision   recall     F1   (macro averages)
+  Majority class (baseline)          0.334      0.111    0.333  0.167
+  Logistic regression                0.773      0.774    0.773  0.773
+  LightGBM classifier                0.795      0.796    0.795  0.795
+  confusion matrix of the LightGBM classifier (rows = real band, columns = predicted band):
+    low     [427  73  14]
+    medium  [ 74 384  60]
+    high    [ 18  79 420]
+  'low' predicted as 'high' or the reverse: 32 listings: the errors are almost all between neighbours
+  the LightGBM REGRESSOR, its predicted price cut at the same thresholds: accuracy 0.779, F1 0.782
+
+====================================================================================================
+C. Reinforcement learning: not applicable
+====================================================================================================
+  There is no agent taking actions in an environment and receiving rewards over time: we have a fixed table of
+  past listings with a known price for each. That is supervised learning (regression).

@@ -1,0 +1,7 @@
+A,B,diff,lo,hi,A_meilleur,wilcoxon_p,verdict
+SVR (RBF),LightGBM,-641.3821,-1127.2475,-141.3989,0.9935,0.0001,clear gap
+SVR (RBF),Random Forest,-937.8541,-1439.1299,-402.6625,0.9998,0.0000,clear gap
+SVR (RBF),Régression linéaire,-1206.9792,-1835.2576,-514.3748,0.9990,0.0000,clear gap
+LightGBM,Random Forest,-296.4719,-686.1152,88.7685,0.9335,0.1012,not separated
+LightGBM,Régression linéaire,-565.5971,-1174.0539,72.3444,0.9596,0.0067,not separated
+Random Forest,Régression linéaire,-269.1252,-887.2956,347.7243,0.7963,0.4862,not separated

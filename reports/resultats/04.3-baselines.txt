@@ -1,0 +1,25 @@
+
+====================================================================================================
+04.3 Baselines: fitted on train (4,647), scored on validation (1,549), errors in TND
+====================================================================================================
+  B0 global median [train]                   MAE   25,178  MedAE   15,499  RMSE   48,456  R² -0.060  MAPE  64.8%
+  B0 global median [VALIDATION]              MAE   25,710  MedAE   15,500  RMSE   46,349  R² -0.070  MAPE  63.0%
+    B0 predicts 40,000 TND for every car
+  B1 median brand x age band [train]         MAE   15,407  MedAE    7,250  RMSE   37,832  R²  0.354  MAPE  36.7%
+  B1 median brand x age band [VALIDATION]    MAE   16,384  MedAE    8,200  RMSE   33,798  R²  0.431  MAPE  38.7%
+    B1 learned 127 (brand, age band) medians and 40 brand medians (groups of >= 5 listings)
+    validation listings answered by: their group 1499 (97%), their brand 43 (3%), the global median 7 (0%)
+
+====================================================================================================
+B1 on validation, by age band (where is the rule of thumb weakest?)
+====================================================================================================
+     0-2 years  n=  71  median price   82,000  MAE   46,159  MAPE  33.1%
+     3-5 years  n= 351  median price   60,000  MAE   20,120  MAPE  31.0%
+    6-10 years  n= 389  median price   44,000  MAE   15,899  MAPE  40.0%
+   11-15 years  n= 351  median price   35,500  MAE   13,459  MAPE  33.1%
+     16+ years  n= 387  median price   22,000  MAE   10,672  MAPE  50.5%
+
+====================================================================================================
+Targets set in Step 01, measured against B1 on validation (the final check is on test, Step 05)
+====================================================================================================
+  B1 validation MAE = 16,384 TND  ->  a model must reach MAE <= 11,469 TND (30% below B1) and R² >= 0.80

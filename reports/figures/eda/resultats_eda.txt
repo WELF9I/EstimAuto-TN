@@ -1,0 +1,142 @@
+
+================================================================================
+1. Notation [Ch02]
+================================================================================
+Training set: n = 4647 listings. Target y = prix_tnd (TND).
+Candidate features: c = 22 (5 numeric, 8 categorical, 9 option flags)
+
+================================================================================
+2. Missing values (train) [Ch02.1 4.1]
+================================================================================
+  puissance_fiscale_cv     600  (12.9%)
+  carrosserie              563  (12.1%)
+  cylindree_l              452  (9.7%)
+  gouvernorat              447  (9.6%)
+  kilometrage_km           333  (7.2%)
+  km_par_an                333  (7.2%)
+  etat                     307  (6.6%)
+  modele                   303  (6.5%)
+  carburant                100  (2.2%)
+  couleur                   95  (2.0%)
+  boite_vitesses            89  (1.9%)
+  rows with no missing value among the features: 2950
+  'Autres' / 'Autre' still used as a category: {'marque': 52, 'carrosserie': 898, 'couleur': 84}
+
+================================================================================
+3. Target: price distribution [Ch03 stats, Ch02.1 4.2]
+================================================================================
+  mean = 51,525   median = 40,000   (mean > median: right-skewed)
+  var (÷n) = 2,215,210,386   σ (÷n) = 47,066   s (÷n−1) = 47,071
+  min = 3,000  5% = 12,500  25% = 27,500  75% = 62,000  95% = 123,000  max = 999,781
+  skewness: price = 7.07   log(price) = -0.19
+  Tukey on price: Q1 = 27,500, Q3 = 62,000, IQR = 34,500, bounds [-24,250 ; 113,750] -> 304 above, 0 below
+  Tukey on log(price): bounds [8,124 ; 209,884] TND -> 43 above, 100 below
+
+================================================================================
+4. Numeric features vs price: Pearson r and Spearman ρ [Ch03, Ch02.1 4.6]
+================================================================================
+  feature                 r(price)   r(log)  ρ Spearman   n
+  age_annees                 -0.36    -0.64       -0.63   4647
+  kilometrage_km             -0.30    -0.42       -0.48   4314
+  km_par_an                   0.02     0.10        0.13   4314
+  cylindree_l                 0.13     0.06        0.15   4195
+  puissance_fiscale_cv        0.39     0.37        0.49   4047
+
+================================================================================
+5. Correlation between numeric features (redundancy) [Ch02.1 4.6]
+================================================================================
+                      age_annees  kilometrage_km  km_par_an  cylindree_l  puissance_fiscale_cv  log_prix
+age_annees                  1.00            0.59      -0.31         0.22                  0.02     -0.64
+kilometrage_km              0.59            1.00       0.35         0.14                 -0.02     -0.42
+km_par_an                  -0.31            0.35       1.00        -0.05                 -0.06      0.10
+cylindree_l                 0.22            0.14      -0.05         1.00                  0.40      0.06
+puissance_fiscale_cv        0.02           -0.02      -0.06         0.40                  1.00      0.37
+log_prix                   -0.64           -0.42       0.10         0.06                  0.37      1.00
+  pairs with |r| >= 0.7: none
+
+================================================================================
+6. Price by category (median, n) [boxplots]
+================================================================================
+  carburant: Electrique 142,500 (n=18); Hybride essence 117,000 (n=177); Hybride 111,500 (n=20); Hybride Diesel 106,500 (n=20); Diesel 42,000 (n=1093); Essence 38,000 (n=3219)
+     missing: median 37,500 (n=100)
+  boite_vitesses: Automatique 65,000 (n=1595); Manuelle 34,000 (n=2963)
+     missing: median 38,000 (n=89)
+  carrosserie: 4 x 4 69,000 (n=572); Monospace 47,000 (n=77); Berline 40,000 (n=1317); Autres 38,000 (n=898); Compacte 36,500 (n=1185); Cabriolet 28,000 (n=35)
+     missing: median 36,000 (n=563)
+  etat: Nouveau 49,000 (n=911); Avec kilométrage 38,800 (n=3429)
+     missing: median 36,500 (n=307)
+  top-15 brands by median price: Mercedes-Benz 68,000; Audi 65,000; Toyota 60,000; BMW 58,500; Kia 47,000; Seat 45,000; Volkswagen 43,000; Nissan 42,750; Hyundai 42,500; Ford 33,500; Renault 31,000; Peugeot 29,000; Citroen 28,500; Fiat 24,000; Opel 23,500
+  governorates (median, n): Sidi Bouzid 57,000 (39); Tataouine 55,000 (24); Médenine 49,000 (166); Sousse 44,000 (361); Tunis 42,500 (993); Ariana 42,000 (592); Gafsa 42,000 (55); Jendouba 39,500 (42); Bizerte 38,750 (102); Monastir 38,500 (203); Kasserine 38,000 (47); Nabeul 38,000 (251); Gabès 37,500 (82); Sfax 37,000 (360); Ben Arous 36,500 (428); Kébili 36,000 (11); Kairouan 35,500 (76); Mahdia 35,000 (96); Siliana 35,000 (13); Béja 34,000 (43); Zaghouan 34,000 (29); La Manouba 33,000 (146); Le Kef 27,750 (30); Tozeur 19,500 (11)
+  brands: 51 distinct; models: 416 distinct, 353 with < 20 listings (covering 1583 listings)
+
+================================================================================
+7. Simpson's paradox check: correlation global vs within groups [Ch02.1 4.6]
+================================================================================
+  r(cylindree_l, log price) global = 0.07; within carrosserie: {'4 x 4': np.float64(-0.03), 'Autres': np.float64(-0.11), 'Berline': np.float64(0.14), 'Cabriolet': np.float64(-0.3), 'Compacte': np.float64(-0.03), 'Monospace': np.float64(0.04)}; sign reversed in: ['4 x 4', 'Autres', 'Cabriolet', 'Compacte']
+  r(kilometrage_km, log price) global = -0.42; within age_bucket: {'0-2': np.float64(-0.1), '3-5': np.float64(-0.18), '6-10': np.float64(-0.2), '11-15': np.float64(-0.16), '16+': np.float64(-0.03)}; sign reversed in: none
+  r(puissance_fiscale_cv, log price) global = 0.37; within carburant: {'Diesel': np.float64(0.29), 'Essence': np.float64(0.34), 'Hybride essence': np.float64(0.6)}; sign reversed in: none
+
+================================================================================
+8. Identical features, different prices ('a decisive variable is missing') [Ch02]
+================================================================================
+  groups of >= 2 listings with the same 9 features and the same 20,000-km band: 86 groups, 174 listings
+  relative spread (max-min)/median: median 6%, share of groups above 20%: 10%, above 50%: 3%
+    Volkswagen Tiguan 2026 Hybride essence Automatique 1.5L 9CV, 0-20k km: 2 ads, 11,000 -> 111,000 TND
+    Peugeot 206 2001 Diesel Manuelle 1.9L 5CV, 300-320k km: 2 ads, 13,500 -> 93,653 TND
+    Renault Clio 2013 Essence Manuelle 1.2L 5CV, 160-180k km: 2 ads, 34,000 -> 111,000 TND
+    Renault Kadjar 2018 Essence Manuelle 1.2L 7CV, 200-220k km: 2 ads, 44,997 -> 60,000 TND
+    Peugeot 106 1998 Essence Manuelle 1.2L 4CV, 280-300k km: 2 ads, 11,000 -> 14,500 TND
+    Skoda Fabia 2021 Essence Manuelle 1.0L 4CV, 400-420k km: 2 ads, 33,000 -> 42,000 TND
+  even predicting each group's own median, MAE inside these groups = 3,618 TND (2.9% median relative error): irreducible error
+
+================================================================================
+9. 'etat' = Nouveau: new cars or not?
+================================================================================
+  Avec kilométrage   n= 3429  median age 10 y, median km 163,260, median price 38,800
+  Nouveau            n=  911  median age 6 y, median km 120,000, median price 49,000
+  age 0-2: median price Nouveau 70,000 vs Avec kilométrage 65,000
+  age 3-10: median price Nouveau 57,000 vs Avec kilométrage 50,000
+  age 11-100: median price Nouveau 31,000 vs Avec kilométrage 28,000
+
+================================================================================
+10. Option flags: median price with / without (first look at H3)
+================================================================================
+  opt_toutes_options     with  713:  54,000   without:  38,000   ratio 1.42   same-age-band gap ≈ +26%
+  opt_jantes_alu         with  684:  53,000   without:  38,000   ratio 1.39   same-age-band gap ≈ +31%
+  opt_camera             with  512:  63,000   without:  38,000   ratio 1.66   same-age-band gap ≈ +40%
+  opt_gps                with  297:  68,000   without:  39,000   ratio 1.74   same-age-band gap ≈ +44%
+  opt_cuir               with  435:  63,000   without:  38,000   ratio 1.66   same-age-band gap ≈ +51%
+  opt_toit_ouvrant       with  455:  68,000   without:  38,000   ratio 1.79   same-age-band gap ≈ +65%
+  opt_premiere_main      with  756:  46,000   without:  38,500   ratio 1.19   same-age-band gap ≈ +10%
+  opt_importe_fcr        with  355:  59,500   without:  38,999   ratio 1.53   same-age-band gap ≈ +53%
+  opt_carnet_entretien   with  187:  55,000   without:  40,000   ratio 1.38   same-age-band gap ≈ +12%
+
+================================================================================
+11. Suspicious values still present (to decide in Step 03.5 / 04)
+================================================================================
+  km_par_an > 100,000: 8;  > 60,000: 29
+  price > 4 x the median of its brand x age band: 45;  < 1/4: 62
+    high: Renault Clio 2010 nan km -> 300,000 TND
+    high: Mercedes-Benz Classe B 2005 nan km -> 500,000 TND
+    high: Volkswagen Golf 2004 300000.0 km -> 280,000 TND
+    high: Volkswagen Golf 1997 nan km -> 270,000 TND
+    high: Volkswagen Beetle 2000 270000.0 km -> 270,000 TND
+    low : BMW nan 2020 nan km -> 3,000 TND
+    low : BMW Serie 1 2017 160000.0 km -> 5,000 TND
+    low : Volkswagen Polo 2014 211000.0 km -> 3,000 TND
+    low : Renault Clio 2024 11482.0 km -> 3,000 TND
+    low : Kia Rio 2012 360000.0 km -> 3,000 TND
+
+================================================================================
+12. Source / period (2 periods of 2026 inside train)
+================================================================================
+  khlifi    n= 2369  median price 41,000  median age 9  median km 150,000
+  scraping  n= 2278  median price 39,250  median age 10  median km 158,000
+  median price by age band and source:
+source      khlifi  scraping
+b                           
+(-1, 2]    68000.0   74000.0
+(2, 5]     59000.0   65000.0
+(5, 10]    44000.0   43000.0
+(10, 15]   37000.0   35000.0
+(15, 100]  22200.0   21500.0

@@ -1,0 +1,160 @@
+
+====================================================================================================
+04.8 The 4 retained methods: fitted on train, scored on VALIDATION (TND), default settings
+====================================================================================================
+  B0                                         MAE   25,710  MedAE   15,500  RMSE   46,349  R² -0.070  MAPE  63.0%
+  B1                                         MAE   16,384  MedAE    8,200  RMSE   33,798  R²  0.431  MAPE  38.7%
+  Régression linéaire                        MAE   12,468  MedAE    4,970  RMSE   28,262  R²  0.602  MAPE  27.9%   (train MAE  11,651, fit   0.1 s)
+  Random Forest                              MAE   12,199  MedAE    5,217  RMSE   28,671  R²  0.591  MAPE  29.0%   (train MAE   5,014, fit   1.9 s)
+  LightGBM                                   MAE   11,903  MedAE    4,969  RMSE   28,814  R²  0.587  MAPE  28.6%   (train MAE   8,979, fit   0.2 s)
+  SVR (RBF)                                  MAE   11,261  MedAE    4,556  RMSE   29,994  R²  0.552  MAPE  25.9%   (train MAE   7,538, fit   1.3 s)
+
+====================================================================================================
+Ranking by validation MAE (target: MAE <= 11,469 TND = 30% below B1, and R² >= 0.80)
+====================================================================================================
+  model                  family                MAE   vs B1    MedAE     RMSE     R²  R² log   MAPE  train MAE  val-train
+  SVR (RBF)              kernel (SVM)       11,261    -31%    4,556   29,994  0.552   0.710  25.9%      7,538      3,723
+  LightGBM               trees, boosting    11,903    -27%    4,969   28,814  0.587   0.703  28.6%      8,979      2,924
+  Random Forest          trees, bagging     12,199    -26%    5,217   28,671  0.591   0.688  29.0%      5,014      7,185
+  Régression linéaire    linear             12,468    -24%    4,970   28,262  0.602   0.688  27.9%     11,651        817
+  B1                     baseline           16,384     +0%    8,200   33,798  0.431          38.7%     15,407        977
+  B0                     baseline           25,710    +57%   15,500   46,349 -0.070          63.0%     25,178        532
+
+  Best model per metric (among the 4):
+    MAE     -> SVR (RBF)              (11,261.129)
+    MedAE   -> SVR (RBF)              (4,555.749)
+    MAPE    -> SVR (RBF)              (25.932)
+    RMSE    -> Régression linéaire    (28,262.173)
+    R2      -> Régression linéaire    (0.602)
+    R2_log  -> SVR (RBF)              (0.710)
+  Reaches the MAE target (11,469): SVR (RBF)   |   reaches R² >= 0.80: none
+  6 validation listings above 300,000 TND carry 21% of LightGBM's squared error but 6% of its absolute error
+
+====================================================================================================
+DOUBLE CHECK A: data integrity
+====================================================================================================
+  [PASS] train has 4,647 listings and validation 1,549  (4647 / 1549)
+  [PASS] no listing id is in both train and validation  (0 shared)
+  [PASS] no missing or non-positive price
+  [PASS] the preprocessing gives 184 columns, with no missing value  (184 columns)
+  [PASS] every prediction is finite and positive
+  [PASS] the loader refuses the test set (this script reads only train.csv and validation.csv)
+
+====================================================================================================
+DOUBLE CHECK B: the scores reproduce those of 04.5 (resultats/scores_validation.csv)
+====================================================================================================
+  [PASS] B0: MAE 25,710.2395 vs 04.5 25,710.2395  (largest gap on MAE/RMSE/MedAE 4.60e-05 TND)
+  [PASS] B1: MAE 16,383.7343 vs 04.5 16,383.7343  (largest gap on MAE/RMSE/MedAE 4.47e-05 TND)
+  [PASS] Régression linéaire: MAE 12,468.1083 vs 04.5 12,468.1083  (largest gap on MAE/RMSE/MedAE 4.17e-05 TND)
+  [PASS] Random Forest: MAE 12,198.9831 vs 04.5 12,198.9831  (largest gap on MAE/RMSE/MedAE 4.73e-05 TND)
+  [PASS] LightGBM: MAE 11,902.5112 vs 04.5 11,902.5112  (largest gap on MAE/RMSE/MedAE 3.27e-05 TND)
+  [PASS] SVR (RBF): MAE 11,261.1291 vs 04.5 11,261.1291  (largest gap on MAE/RMSE/MedAE 4.97e-05 TND)
+
+====================================================================================================
+DOUBLE CHECK C: metrics recomputed by hand in NumPy (independent of sklearn.metrics)
+====================================================================================================
+  [PASS] Régression linéaire: 5 metrics identical  (largest gap 0.0e+00)
+  [PASS] Random Forest: 5 metrics identical  (largest gap 0.0e+00)
+  [PASS] LightGBM: 5 metrics identical  (largest gap 0.0e+00)
+  [PASS] SVR (RBF): 5 metrics identical  (largest gap 0.0e+00)
+
+====================================================================================================
+DOUBLE CHECK D: determinism (a second, fresh fit gives the same validation predictions)
+====================================================================================================
+  [PASS] Régression linéaire  (largest prediction gap 0.0e+00 TND)
+  [PASS] Random Forest  (largest prediction gap 1.0e-09 TND)
+  [PASS] LightGBM  (largest prediction gap 0.0e+00 TND)
+  [PASS] SVR (RBF)  (largest prediction gap 0.0e+00 TND)
+
+====================================================================================================
+DOUBLE CHECK E: other random seeds (only Random Forest and LightGBM use randomness)
+====================================================================================================
+  Random Forest          MAE per seed 12,199, 12,187, 12,182, 12,175, 12,158   mean 12,180 ± 14   (min 12,158, max 12,199)
+  LightGBM               MAE per seed 11,903, 11,903, 11,903, 11,903, 11,903   mean 11,903 ± 0   (min 11,903, max 11,903)
+  Régression linéaire and SVR have no random part: one value each. With its default settings (no row or
+  column sampling) LightGBM does not use its seed either, so its 5 values are identical.
+  [PASS] SVR is below LightGBM and Random Forest for every seed
+  [PASS] LightGBM is below Random Forest for every seed
+  [PASS] Random Forest is below linear regression for every seed
+
+====================================================================================================
+DOUBLE CHECK F1: is a gap real? Paired bootstrap on the 1,549 validation listings (10,000 resamples)
+====================================================================================================
+  95% interval of each validation MAE:
+    SVR (RBF)                11,261   [   9,959 ;   12,731]
+    LightGBM                 11,903   [  10,664 ;   13,284]
+    Random Forest            12,199   [  10,965 ;   13,559]
+    Régression linéaire      12,468   [  11,258 ;   13,779]
+    B1                       16,384   [  14,990 ;   17,935]
+  Share of the resamples in which each model has the lowest MAE:
+    Régression linéaire      0.1%
+    Random Forest            0.0%
+    LightGBM                 0.7%
+    SVR (RBF)               99.2%
+
+  pair (A vs B)                                   MAE A - MAE B           95% interval  A better in  Wilcoxon p  verdict
+  SVR (RBF) vs LightGBM                                    -641        [-1,127 ; -141]        99.4%     8.1e-05  clear gap
+  SVR (RBF) vs Random Forest                               -938        [-1,439 ; -403]       100.0%     1.7e-07  clear gap
+  SVR (RBF) vs Régression linéaire                       -1,207        [-1,835 ; -514]        99.9%     6.7e-10  clear gap
+  LightGBM vs Random Forest                                -296            [-686 ; 89]        93.3%         0.1  not separated
+  LightGBM vs Régression linéaire                          -566          [-1,174 ; 72]        96.0%      0.0067  not separated
+  Random Forest vs Régression linéaire                     -269           [-887 ; 348]        79.6%        0.49  not separated
+  [PASS] Régression linéaire beats B1 in every one of the 10,000 resamples  (worst case -2,294 TND)
+  [PASS] Random Forest beats B1 in every one of the 10,000 resamples  (worst case -2,409 TND)
+  [PASS] LightGBM beats B1 in every one of the 10,000 resamples  (worst case -2,664 TND)
+  [PASS] SVR (RBF) beats B1 in every one of the 10,000 resamples  (worst case -3,497 TND)
+
+====================================================================================================
+DOUBLE CHECK F2: second estimate, 5-fold cross-validation INSIDE the training set (validation not used)
+====================================================================================================
+  Same 5 folds for every model; preprocessing re-fitted on each training fold. MAE in TND.
+  model                    fold 1   fold 2   fold 3   fold 4   fold 5      mean    ± std   vs B1
+  SVR (RBF)                11,858   10,925    9,205   11,886   11,653    11,105    1,012    -31%
+  LightGBM                 12,375   11,815   10,274   12,840   12,592    11,979      917    -26%
+  Random Forest            12,494   12,003   10,543   12,563   12,677    12,056      791    -26%
+  Régression linéaire      12,620   12,162   10,445   13,288   12,929    12,289      993    -24%
+  B1                       17,034   15,819   14,426   17,187   16,537    16,201    1,008     +0%
+  Folds won: Régression linéaire 0/5, Random Forest 0/5, LightGBM 0/5, SVR (RBF) 5/5
+  Order on validation : SVR (RBF) < LightGBM < Random Forest < Régression linéaire
+  Order in 5-fold CV  : SVR (RBF) < LightGBM < Random Forest < Régression linéaire
+  [PASS] the 4 models beat B1 in every fold
+  [PASS] the cross-validation gives the same order as the validation set
+
+====================================================================================================
+Complexity curves of the retained models: train vs validation MAE (overfitting study on the 4 methods)
+====================================================================================================
+  Linear regression has no complexity setting; its train/validation gap is in the ranking table above.
+  Random Forest — max_depth:
+      max_depth = 2       train   18,506   validation   18,664
+      max_depth = 4       train   15,375   validation   15,887
+      max_depth = 6       train   13,226   validation   14,494
+      max_depth = 8       train   11,318   validation   13,741
+      max_depth = 10      train    9,634   validation   13,230
+      max_depth = 14      train    7,337   validation   12,664
+      max_depth = 18      train    6,091   validation   12,382
+      max_depth = 24      train    5,337   validation   12,259
+      max_depth = 30      train    5,083   validation   12,217  <- lowest validation MAE
+  LightGBM — n_estimators:
+      n_estimators = 10      train   16,437   validation   16,985
+      n_estimators = 25      train   11,952   validation   13,226
+      n_estimators = 50      train   10,144   validation   12,093
+      n_estimators = 100     train    8,979   validation   11,903  <- lowest validation MAE  (library default)
+      n_estimators = 200     train    7,654   validation   12,096
+      n_estimators = 400     train    5,945   validation   12,398
+      n_estimators = 800     train    3,828   validation   12,736
+      n_estimators = 1600    train    1,845   validation   13,027
+  SVR (RBF) — C:
+      C = 0.03    train   13,233   validation   13,991
+      C = 0.1     train   11,056   validation   12,455
+      C = 0.3     train    9,264   validation   11,491
+      C = 1       train    7,538   validation   11,261  <- lowest validation MAE  (library default)
+      C = 3       train    6,167   validation   11,720
+      C = 10      train    4,947   validation   13,067
+      C = 30      train    4,453   validation   13,884
+      C = 100     train    4,417   validation   13,969
+  These curves are a study, not a tuning: the settings are chosen in Step 05, by cross-validation.
+
+====================================================================================================
+Summary of the double checks
+====================================================================================================
+  29 / 29 checks passed

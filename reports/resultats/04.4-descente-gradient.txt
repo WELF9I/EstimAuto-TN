@@ -1,0 +1,39 @@
+
+====================================================================================================
+04.4 Gradient descent by hand on the 5 numeric features, target log(price)
+====================================================================================================
+  n = 4647 training listings, c = 5 features + the column of 1s -> X is 4647 x 6
+  L = largest eigenvalue of (1/n) XᵀX = 1.6337   ->   convergence condition 0 < α < 2/L = 1.2242
+  α = 0.1/L (too small: slow)                          α = 0.0612: J after 0 / 10 / 100 / 300 iterations = 56.5091 / 16.0476 / 0.11 / 0.1092
+  α = 1/L (good)                                       α = 0.6121: J after 0 / 10 / 100 / 300 iterations = 56.5091 / 0.1097 / 0.1092 / 0.1092
+  α = 1.9/L (just below 2/L: oscillates, converges)    α = 1.1630: J after 0 / 10 / 100 / 300 iterations = 56.5091 / 0.1140 / 0.1092 / 0.1092
+  α = 2.1/L (above 2/L: DIVERGES)                      α = 1.2855: J after 0 / 10 / 100 / 162 iterations = 56.5091 / 0.3708 / 7.384e+06 / 1.002e+12
+
+====================================================================================================
+Same coefficients three ways (α = 1/L, 5,000 iterations)
+====================================================================================================
+  coefficient                   gradient descent  normal equation    sklearn
+  a (age_annees)                       -0.466325        -0.466325  -0.466325
+  a (kilometrage_km)                   -0.007753        -0.007753  -0.007753
+  a (km_par_an)                        -0.043980        -0.043980  -0.043980
+  a (cylindree_l)                       0.054894         0.054894   0.054894
+  a (puissance_fiscale_cv)              0.222407         0.222407   0.222407
+  b (intercept, column of 1s)          10.608462        10.608462  10.608462
+  max |GD - normal equation| = 7.11e-15,  max |normal equation - sklearn| = 8.88e-15
+  J(A_gd) = 0.109204   J(A_ne) = 0.109204
+
+====================================================================================================
+Reading the coefficients (features are standardized, target is log(price))
+====================================================================================================
+  +1 standard deviation of age_annees             -> price x 0.627 (-37.3%), the others fixed
+  +1 standard deviation of kilometrage_km         -> price x 0.992 (-0.8%), the others fixed
+  +1 standard deviation of km_par_an              -> price x 0.957 (-4.3%), the others fixed
+  +1 standard deviation of cylindree_l            -> price x 1.056 (+5.6%), the others fixed
+  +1 standard deviation of puissance_fiscale_cv   -> price x 1.249 (+24.9%), the others fixed
+  intercept b = 10.6085 -> exp(b) = 40,476 TND, the predicted price of an 'average' car
+
+====================================================================================================
+Its performance, back in TND (5 numeric features only, no brand: a simple reference)
+====================================================================================================
+  Linear GD by hand, 5 numeric [train]       MAE   18,014  MedAE    8,735  RMSE   47,680  R² -0.026  MAPE  37.3%
+  Linear GD by hand, 5 numeric [VALIDATION]  MAE   19,429  MedAE    8,808  RMSE   76,318  R² -1.900  MAPE  39.9%
