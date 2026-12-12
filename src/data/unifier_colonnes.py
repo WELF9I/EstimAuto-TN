@@ -11,7 +11,7 @@ Outputs (same rows, same values, only the column names and order change):
     data/raw/unifie/kaggle_zayani_2024.csv
 
 Nothing is cleaned here. The only change to values: phone numbers and e-mails written
-in Khlifi's title/description are masked as [PHONE]/[EMAIL] (personal data, never stored).
+in the title/description are masked as [PHONE]/[EMAIL] (personal data, never stored).
 
 Standard library only (no pandas/openpyxl needed). Run from the repo root:
     python src/data/unifier_colonnes.py
@@ -21,6 +21,8 @@ import html
 import re
 import zipfile
 from pathlib import Path
+
+from masquer_telephones import masquer
 
 RAW = Path("data/raw")
 OUT = RAW / "unifie"
@@ -66,13 +68,9 @@ RENOMMAGE = {
     },
 }
 
-# Same patterns as src/scraping/tayara_scraper.py
-PHONE_RE = re.compile(r"(?<!\d)(?:(?:\+|00)216[\s.\-]?)?[2-9]\d(?:[\s.\-]?\d){6}(?!\d)")
-EMAIL_RE = re.compile(r"[\w.+\-]+@[\w\-]+\.[\w.\-]+")
-
-
 def mask_personal(text):
-    return EMAIL_RE.sub("[EMAIL]", PHONE_RE.sub("[PHONE]", text or ""))
+    """Same patterns as src/scraping/tayara_scraper.py: both use masquer_telephones.masquer."""
+    return masquer(text or "")[0]
 
 
 def read_xlsx(path):
@@ -123,8 +121,9 @@ def unify(rows, mapping, name, mask=False):
     for r in rows:
         u = {mapping[k]: v for k, v in r.items()}
         if mask:
-            u["titre"] = mask_personal(u.get("titre"))
-            u["description"] = mask_personal(u.get("description"))
+            for col in ("titre", "description"):
+                if col in u:
+                    u[col] = mask_personal(u[col])
         out.append(u)
     return cols, out
 
@@ -140,7 +139,7 @@ def write_csv(path, cols, rows):
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     jobs = [
-        ("scraping", read_csv(RAW / "tayara_ads_20261019.csv"), "scraping_tayara_2026.csv", False),
+        ("scraping", read_csv(RAW / "tayara_ads_20261019.csv"), "scraping_tayara_2026.csv", True),
         ("khlifi", read_csv(RAW / "kaggle" / "voitures_masked.csv"), "kaggle_khlifi_2026.csv", True),
         ("zayani", read_csv(RAW / "kaggle" / "TN_used_cars_data.csv"), "kaggle_zayani_2024.csv", False),
     ]
@@ -149,7 +148,7 @@ def main():
         write_csv(OUT / fname, cols, out)
         print(f"{fname}: {len(out)} rows x {len(cols)} columns")
         if mask:
-            left = sum(bool(PHONE_RE.search(r["titre"]) or PHONE_RE.search(r["description"])) for r in out)
+            left = sum(masquer(r.get("titre"))[1] + masquer(r.get("description"))[1] for r in out)
             print(f"  phone numbers left unmasked: {left}")
 
 

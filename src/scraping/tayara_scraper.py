@@ -70,9 +70,9 @@ HEADERS = {
 }
 
 NEXT_DATA_RE = re.compile(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', re.S)
-# Tunisian numbers: 8 digits (optionally +216 / 00216), separators allowed between digits
-PHONE_RE = re.compile(r"(?<!\d)(?:(?:\+|00)216[\s.\-]?)?[2-9]\d(?:[\s.\-]?\d){6}(?!\d)")
-EMAIL_RE = re.compile(r"[\w.+\-]+@[\w\-]+\.[\w.\-]+")
+# Phone numbers (Tunisian, international, long digit runs) and e-mails: one definition for the project
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "data"))
+from masquer_telephones import masquer  # noqa: E402
 
 # "Critères" labels of the ad page -> dataset column names. A label not listed here
 # (a criterion the site might add later) is still collected, as its snake_case name.
@@ -271,7 +271,7 @@ class PoliteClient:
 def mask_personal(text):
     if not isinstance(text, str):
         return text
-    return EMAIL_RE.sub("[EMAIL]", PHONE_RE.sub("[PHONE]", text))
+    return masquer(text)[0]
 
 
 def column_name(label):

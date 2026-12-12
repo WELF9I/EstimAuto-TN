@@ -8,7 +8,7 @@ Personal data is never published. Sellers sometimes write their phone number:
 Nothing else is changed: same rows, same columns, same values.
 
 Inputs (private, not in the repo):
-    <private>/tayara_ads_20261019.xlsx   our tayara.tn scrape (text already masked by the scraper)
+    <private>/tayara_ads_20261019.xlsx   our tayara.tn scrape (text masked again here: Tunisian and foreign numbers)
     <private>/kaggle/voitures.csv        Kaggle "Tunisia Car Prices" (Khlifi), original
     <private>/kaggle/TN_used_cars_data.csv  Kaggle "Tunisian Used Cars Data" (Zayani), original
 Outputs (published):
@@ -24,7 +24,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src" / "data"))
-from unifier_colonnes import EMAIL_RE, PHONE_RE, read_csv, read_xlsx  # noqa: E402
+from masquer_telephones import masquer as masquer_texte  # noqa: E402
+from unifier_colonnes import read_csv, read_xlsx  # noqa: E402
 
 NUM_PHONE_RE = re.compile(r"(?:\+?216)?[2-9]\d{7}")
 
@@ -48,7 +49,7 @@ def masquer(rows, jeu):
     n_txt = n_num = 0
     for r in rows:
         for c in TEXTES[jeu]:
-            new = EMAIL_RE.sub("[EMAIL]", PHONE_RE.sub("[PHONE]", r[c] or ""))
+            new = masquer_texte(r[c] or "")[0]
             n_txt += new != (r[c] or "")
             r[c] = new
         for c in NUMERIQUES[jeu]:
